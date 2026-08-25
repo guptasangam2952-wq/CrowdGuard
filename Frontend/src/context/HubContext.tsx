@@ -31,6 +31,7 @@ interface HubContextType {
   acknowledgeAlert: (alertId: number) => Promise<void>;
   resolveIncident: (incidentId: number) => Promise<void>;
   simulateScenario: (kind: ScenarioKind, locationId?: number) => Promise<void>;
+  updateFromWebcam: (detectedCount: number, scaleMode?: 'direct' | 'venue') => void;
 }
 
 const HubContext = createContext<HubContextType | undefined>(undefined);
@@ -105,7 +106,7 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setHistoryReadings((prev) => {
         const current = prev[reading.locationId] || [];
         const next = [...current, reading];
-        if (next.length > 30) next.shift(); // Keep last 30 points for trend
+        if (next.length > 30) next.shift();
         return { ...prev, [reading.locationId]: next };
       });
 
@@ -205,6 +206,13 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [hubConnection, selectedLocationId]
   );
 
+  const updateFromWebcam = useCallback(
+    (detectedCount: number, scaleMode: 'direct' | 'venue' = 'venue') => {
+      mockHubInstance.updateLiveWebcamReading(selectedLocationId, detectedCount, scaleMode);
+    },
+    [selectedLocationId]
+  );
+
   const selectedLocation = useMemo(
     () => locations.find((l) => l.locationId === selectedLocationId),
     [locations, selectedLocationId]
@@ -240,6 +248,7 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         acknowledgeAlert,
         resolveIncident,
         simulateScenario,
+        updateFromWebcam,
       }}
     >
       {children}

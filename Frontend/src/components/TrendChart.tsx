@@ -40,6 +40,8 @@ export const TrendChart: React.FC = () => {
     };
   });
 
+  const capacity = selectedLocation?.zoneCapacity || 100;
+
   return (
     <div className="glass-panel rounded-3xl p-5 shadow-xl">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200 dark:border-white/10">
@@ -50,7 +52,7 @@ export const TrendChart: React.FC = () => {
           <div>
             <h3 className="font-extrabold text-sm text-slate-900 dark:text-white tracking-wide">REAL-TIME CROWD DENSITY & MOVEMENT TELEMETRY</h3>
             <p className="text-xs text-slate-500 dark:text-slate-300 font-medium">
-              Live Rolling Time-Series for <strong className="text-blue-600 dark:text-blue-400">{selectedLocation?.locationName || 'Selected Location'}</strong> (SignalR Buffer)
+              Live Rolling Time-Series for <strong className="text-blue-600 dark:text-blue-400">{selectedLocation?.locationName || 'Selected Location'}</strong> (Capacity: {capacity})
             </p>
           </div>
         </div>
@@ -66,7 +68,7 @@ export const TrendChart: React.FC = () => {
           </div>
           <div className="flex items-center gap-1.5 text-red-600 dark:text-red-400">
             <span className="w-3 h-1 bg-red-500 rounded" />
-            <span>Alert Threshold (60%)</span>
+            <span>High Alert (50)</span>
           </div>
         </div>
       </div>
@@ -105,7 +107,7 @@ export const TrendChart: React.FC = () => {
                 yAxisId="left"
                 stroke="#3b82f6"
                 tick={{ fill: isDark ? '#93c5fd' : '#2563eb', fontSize: 11, fontWeight: '600' }}
-                domain={[0, 1000]}
+                domain={[0, capacity]}
                 tickLine={false}
               />
 
@@ -122,26 +124,24 @@ export const TrendChart: React.FC = () => {
               <Tooltip
                 content={({ active, payload, label }) => {
                   if (active && payload && payload.length) {
-                    const pData = payload[0].payload as ChartPoint;
+                    const countVal = payload.find((p) => p.dataKey === 'crowdCount')?.value;
+                    const densityVal = payload.find((p) => p.dataKey === 'crowdDensity')?.value;
+                    const isSurge = payload[0]?.payload?.surgeDetected;
+
                     return (
-                      <div className="glass-panel p-3.5 rounded-2xl shadow-2xl text-xs font-mono">
-                        <div className="text-slate-600 dark:text-slate-300 mb-1.5 border-b border-slate-200 dark:border-white/10 pb-1 font-sans font-bold">
-                          Timestamp: {label}
+                      <div className="glass-panel p-3 rounded-2xl text-xs space-y-1.5 shadow-2xl border border-blue-500/40">
+                        <div className="font-mono text-slate-500 dark:text-slate-400 font-bold border-b border-white/10 pb-1 flex items-center justify-between">
+                          <span>{label}</span>
+                          {isSurge && <span className="px-2 py-0.5 rounded bg-red-500/30 text-red-300 text-[10px] font-black animate-pulse">SURGE</span>}
                         </div>
-                        <div className="text-blue-600 dark:text-blue-400 font-extrabold text-sm">
-                          Crowd Count: {pData.crowdCount} people
+                        <div className="flex items-center justify-between gap-4">
+                          <span className="text-blue-500 dark:text-blue-400 font-bold">Crowd Count:</span>
+                          <span className="font-mono font-extrabold text-slate-900 dark:text-white">{countVal} / {capacity}</span>
                         </div>
-                        <div className="text-emerald-600 dark:text-emerald-400 font-extrabold text-sm">
-                          Density Rate: {pData.crowdDensity}%
+                        <div className="flex items-center justify-between gap-4">
+                          <span className="text-emerald-500 dark:text-emerald-400 font-bold">Density Rate:</span>
+                          <span className="font-mono font-extrabold text-slate-900 dark:text-white">{densityVal}%</span>
                         </div>
-                        <div className="text-amber-600 dark:text-amber-400 font-bold">
-                          Risk Score: {pData.riskScore} / 100
-                        </div>
-                        {pData.surgeDetected && (
-                          <div className="mt-2 px-2 py-0.5 rounded-full bg-red-500/20 text-red-700 dark:text-red-200 text-xs font-sans font-extrabold border border-red-500/40">
-                            🚨 SURGE ACTIVE
-                          </div>
-                        )}
                       </div>
                     );
                   }
@@ -149,31 +149,20 @@ export const TrendChart: React.FC = () => {
                 }}
               />
 
-              {/* Safety Threshold Reference Line */}
-              <ReferenceLine
-                yAxisId="right"
-                y={60}
-                stroke="#ef4444"
-                strokeDasharray="5 5"
-                strokeWidth={2}
-                label={{
-                  value: 'Threshold (60%)',
-                  fill: '#ef4444',
-                  fontSize: 11,
-                  fontWeight: 'bold',
-                  position: 'insideTopRight',
-                }}
-              />
+              {/* Threshold Lines */}
+              <ReferenceLine yAxisId="left" y={50} stroke="#f97316" strokeDasharray="4 4" strokeWidth={1.5} label={{ value: 'High Density (50)', fill: '#f97316', fontSize: 10, position: 'insideTopLeft' }} />
+              <ReferenceLine yAxisId="left" y={80} stroke="#ef4444" strokeDasharray="4 4" strokeWidth={1.5} label={{ value: 'Critical Surge (80)', fill: '#ef4444', fontSize: 10, position: 'insideTopRight' }} />
 
               <Area
                 yAxisId="left"
                 type="monotone"
                 dataKey="crowdCount"
-                fill="url(#countGradient)"
                 stroke="#3b82f6"
-                strokeWidth={3}
-                isAnimationActive={false}
+                strokeWidth={2.5}
+                fillOpacity={1}
+                fill="url(#countGradient)"
                 name="Crowd Count"
+                isAnimationActive={false}
               />
 
               <Line
@@ -181,11 +170,10 @@ export const TrendChart: React.FC = () => {
                 type="monotone"
                 dataKey="crowdDensity"
                 stroke="#10b981"
-                strokeWidth={2.5}
-                dot={{ r: 3, fill: '#10b981' }}
-                activeDot={{ r: 6, fill: '#34d399' }}
+                strokeWidth={2}
+                dot={{ r: 2, fill: '#10b981' }}
+                name="Density Rate %"
                 isAnimationActive={false}
-                name="Density Rate (%)"
               />
             </ComposedChart>
           </ResponsiveContainer>

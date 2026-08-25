@@ -14,12 +14,11 @@ import {
   ScenarioKind,
 } from '../types/contracts';
 
-// In-Memory Seeded Database (Matching SQL Server specifications)
 export const initialLocations: Location[] = [
-  { locationId: 1, locationName: 'Gate 1 - Main North Entrance', zoneCapacity: 1000, latitude: null, longitude: null },
-  { locationId: 2, locationName: 'Gate 2 - East Concourse Plaza', zoneCapacity: 1000, latitude: null, longitude: null },
-  { locationId: 3, locationName: 'Gate 3 - South Arena Gate', zoneCapacity: 1000, latitude: null, longitude: null },
-  { locationId: 4, locationName: 'Gate 4 - West Transit Terminal', zoneCapacity: 1000, latitude: null, longitude: null },
+  { locationId: 1, locationName: 'Gate 1 - Main North Entrance', zoneCapacity: 100, latitude: null, longitude: null },
+  { locationId: 2, locationName: 'Gate 2 - East Concourse Plaza', zoneCapacity: 100, latitude: null, longitude: null },
+  { locationId: 3, locationName: 'Gate 3 - South Arena Gate', zoneCapacity: 100, latitude: null, longitude: null },
+  { locationId: 4, locationName: 'Gate 4 - West Transit Terminal', zoneCapacity: 100, latitude: null, longitude: null },
 ];
 
 export interface ICrowdHubConnection {
@@ -49,12 +48,16 @@ export class MockHubConnection implements ICrowdHubConnection {
   private riskEventIdCounter = 1;
 
   // Active state per location
-  private locationState: Record<number, { count: number; surge: boolean; movement: boolean }> = {
-    1: { count: 125, surge: false, movement: false },
-    2: { count: 90, surge: false, movement: false },
-    3: { count: 145, surge: false, movement: false },
-    4: { count: 105, surge: false, movement: false },
+  public locationState: Record<number, { count: number; surge: boolean; movement: boolean }> = {
+    1: { count: 18, surge: false, movement: false },
+    2: { count: 14, surge: false, movement: false },
+    3: { count: 19, surge: false, movement: false },
+    4: { count: 12, surge: false, movement: false },
   };
+
+  // Tracks if webcam is actively driving a gate
+  public isWebcamDriving: boolean = false;
+  public webcamLocationId: number = 1;
 
   constructor() {
     this.seedInitialReadings();
@@ -62,17 +65,29 @@ export class MockHubConnection implements ICrowdHubConnection {
 
   private seedInitialReadings(): void {
     const now = Date.now();
-    // Seed 15 historical points per gate so the trend graphs are populated immediately
     for (let pointIdx = 15; pointIdx >= 0; pointIdx--) {
       const timestamp = new Date(now - pointIdx * 3000).toISOString();
 
       this.locations.forEach((loc) => {
         const baseCount = this.locationState[loc.locationId].count;
-        const drift = Math.floor(Math.sin(pointIdx + loc.locationId) * 12);
-        const count = Math.max(30, Math.min(loc.zoneCapacity, baseCount + drift));
+        const drift = Math.floor(Math.sin(pointIdx + loc.locationId) * 3);
+        const count = Math.max(0, Math.min(loc.zoneCapacity, baseCount + drift));
         const density = Number(((count / loc.zoneCapacity) * 100).toFixed(1));
-        const riskLevel: RiskLevel = density >= 60 ? 'HIGH' : density >= 40 ? 'MODERATE' : 'NORMAL';
-        const riskScore = Number((density * 0.4).toFixed(1));
+
+        // Exact thresholds: Normal (<=20), Moderate (21-50), High (51-80), Critical (>80)
+        let riskLevel: RiskLevel = 'NORMAL';
+        let riskScore = Number(Math.min(25, (count / 20) * 15).toFixed(1));
+
+        if (count > 80) {
+          riskLevel = 'CRITICAL';
+          riskScore = Number(Math.min(100, 85 + ((count - 80) / 20) * 15).toFixed(1));
+        } else if (count > 50) {
+          riskLevel = 'HIGH';
+          riskScore = Number((60 + ((count - 50) / 30) * 24).toFixed(1));
+        } else if (count > 20) {
+          riskLevel = 'MODERATE';
+          riskScore = Number((30 + ((count - 20) / 30) * 25).toFixed(1));
+        }
 
         const reading: CrowdReadingDto = {
           readingId: this.readingIdCounter++,
@@ -92,10 +107,10 @@ export class MockHubConnection implements ICrowdHubConnection {
         this.riskEvents.push({
           riskEventId: this.riskEventIdCounter++,
           locationId: loc.locationId,
-          densityScore: Number((density * 0.35).toFixed(1)),
+          densityScore: Number((riskScore * 0.4).toFixed(1)),
           surgeScore: 0,
           movementScore: 0,
-          zoneCapacityScore: Number(((count / loc.zoneCapacity) * 20).toFixed(1)),
+          zoneCapacityScore: Number((riskScore * 0.15).toFixed(1)),
           finalRiskScore: riskScore,
           timestamp,
         });
@@ -159,14 +174,15 @@ export class MockHubConnection implements ICrowdHubConnection {
     this.timer = window.setInterval(() => {
       if (!this.isRunning) return;
 
-      // Telemetry update for each location
       this.locations.forEach((loc) => {
-        const state = this.locationState[loc.locationId];
+        if (this.isWebcamDriving && loc.locationId === this.webcamLocationId) {
+          return;
+        }
 
-        // Subtle realistic drift unless in an active surge
+        const state = this.locationState[loc.locationId];
         if (!state.surge) {
-          const delta = Math.floor((Math.random() - 0.48) * 8);
-          state.count = Math.max(30, Math.min(loc.zoneCapacity, state.count + delta));
+          const delta = Math.floor((Math.random() - 0.48) * 3);
+          state.count = Math.max(2, Math.min(loc.zoneCapacity, state.count + delta));
         }
 
         this.processReadingForLocation(loc);
@@ -174,33 +190,56 @@ export class MockHubConnection implements ICrowdHubConnection {
     }, 2500);
   }
 
+  /**
+   * Live Webcam Feed Driver
+   */
+  public updateLiveWebcamReading(
+    targetLocationId: number,
+    detectedCount: number,
+    _scaleMode: 'direct' | 'venue' = 'direct'
+  ): CrowdReadingDto {
+    this.isWebcamDriving = true;
+    this.webcamLocationId = targetLocationId;
+
+    const loc = this.locations.find((l) => l.locationId === targetLocationId) || this.locations[0];
+    const state = this.locationState[loc.locationId];
+
+    state.count = Math.max(0, Math.min(loc.zoneCapacity, detectedCount));
+    state.surge = state.count > 80;
+    state.movement = state.count > 50;
+
+    return this.processReadingForLocation(loc);
+  }
+
   public processReadingForLocation(loc: Location): CrowdReadingDto {
     const state = this.locationState[loc.locationId];
     const density = Number(((state.count / loc.zoneCapacity) * 100).toFixed(1));
 
+    // STRICT USER SPECIFICATION:
+    // Normal: <= 20 people
+    // Moderate: 21 - 50 people
+    // High: 51 - 80 people
+    // Critical: > 80 people
     let riskLevel: RiskLevel = 'NORMAL';
-    let riskScore = Number((density * 0.4).toFixed(1));
+    let riskScore = 0;
     const reasons: string[] = [];
 
-    if (density >= 85 || (state.surge && state.count > 700)) {
+    if (state.count > 80 || density >= 85) {
       riskLevel = 'CRITICAL';
-      riskScore = Number((85 + Math.random() * 14).toFixed(1));
-      reasons.push('Extreme crowd compression (>85%)');
-    } else if (density >= 60 || state.surge) {
+      riskScore = Number(Math.min(100, 85 + ((state.count - 80) / 20) * 15).toFixed(1));
+      reasons.push('Critical crowd threshold exceeded (>80 people)');
+      state.surge = true;
+    } else if (state.count > 50 || density >= 60) {
       riskLevel = 'HIGH';
-      riskScore = Number((65 + Math.random() * 15).toFixed(1));
-      reasons.push('High density threshold exceeded (>60%)');
-    } else if (density >= 40 || state.movement) {
+      riskScore = Number((60 + ((state.count - 50) / 30) * 24).toFixed(1));
+      reasons.push('High density threshold exceeded (>50 people)');
+    } else if (state.count > 20 || density >= 40) {
       riskLevel = 'MODERATE';
-      riskScore = Number((40 + Math.random() * 15).toFixed(1));
-      reasons.push('Moderate density elevation');
-    }
-
-    if (state.surge) {
-      reasons.push('Sudden crowd surge velocity');
-    }
-    if (state.movement) {
-      reasons.push('Abnormal bi-directional movement anomaly');
+      riskScore = Number((30 + ((state.count - 20) / 30) * 25).toFixed(1));
+      reasons.push('Moderate density elevation (21–50 people)');
+    } else {
+      riskLevel = 'NORMAL';
+      riskScore = Number(Math.min(25, (state.count / 20) * 20).toFixed(1));
     }
 
     let alertStatus: 'NONE' | 'PENDING' | 'ACKNOWLEDGED' = 'NONE';
@@ -238,12 +277,12 @@ export class MockHubConnection implements ICrowdHubConnection {
       this.crowdReadings.shift();
     }
 
-    // Record RiskEvent
-    const densityScore = Number((density * 0.4).toFixed(1));
-    const surgeScore = state.surge ? Number((25 + Math.random() * 10).toFixed(1)) : 0;
-    const movementScore = state.movement ? Number((20 + Math.random() * 10).toFixed(1)) : 0;
-    const capacityScore = Number(((state.count / loc.zoneCapacity) * 20).toFixed(1));
-    const finalRiskScore = Math.min(100, Number((densityScore + surgeScore + movementScore + capacityScore).toFixed(1)));
+    // Record RiskEvent according to XAI multi-factor model
+    const densityScore = Number((riskScore * 0.4).toFixed(1));
+    const surgeScore = state.surge ? Number((riskScore * 0.25).toFixed(1)) : 0;
+    const movementScore = state.movement ? Number((riskScore * 0.20).toFixed(1)) : 0;
+    const capacityScore = Number((riskScore * 0.15).toFixed(1));
+    const finalRiskScore = riskScore;
 
     const riskEvent: RiskEventDto = {
       riskEventId: this.riskEventIdCounter++,
@@ -257,7 +296,7 @@ export class MockHubConnection implements ICrowdHubConnection {
     };
     this.riskEvents.push(riskEvent);
 
-    // Trigger Alert if threshold exceeded and not already alerted
+    // Trigger Alert ONLY if HIGH or CRITICAL threshold exceeded and not already alerted
     if ((riskLevel === 'HIGH' || riskLevel === 'CRITICAL') && !pendingAlert && !ackAlert) {
       const newAlert: AlertDto = {
         alertId: this.alertIdCounter++,
@@ -272,6 +311,8 @@ export class MockHubConnection implements ICrowdHubConnection {
       };
       this.alerts.push(newAlert);
       this.emit('onNewAlert', newAlert);
+    } else if (riskLevel === 'NORMAL' && pendingAlert) {
+      this.alerts = this.alerts.filter((a) => a.alertId !== pendingAlert.alertId);
     }
 
     this.emit('onCrowdUpdate', reading);
@@ -279,44 +320,43 @@ export class MockHubConnection implements ICrowdHubConnection {
   }
 
   public handleScenario(kind: ScenarioKind, targetLocationId: number = 1): void {
+    this.isWebcamDriving = false;
     const loc = this.locations.find((l) => l.locationId === targetLocationId) || this.locations[0];
     const state = this.locationState[loc.locationId];
 
     if (kind === 'normal') {
-      state.count = 120;
+      state.count = 15;
       state.surge = false;
       state.movement = false;
       this.processReadingForLocation(loc);
     } else if (kind === 'high') {
-      state.count = 640;
+      state.count = 65;
       state.surge = false;
-      state.movement = false;
+      state.movement = true;
       this.processReadingForLocation(loc);
     } else if (kind === 'surge') {
-      // Ramp sequence: 120 -> 250 -> 500 -> 800
-      state.count = 260;
-      state.surge = true;
+      state.count = 35;
+      state.surge = false;
       state.movement = true;
       this.processReadingForLocation(loc);
 
       setTimeout(() => {
-        state.count = 540;
+        state.count = 60;
         this.processReadingForLocation(loc);
       }, 1000);
 
       setTimeout(() => {
-        state.count = 840;
+        state.count = 95;
         this.processReadingForLocation(loc);
       }, 2000);
     } else if (kind === 'critical') {
-      state.count = 940;
+      state.count = 95;
       state.surge = true;
       state.movement = true;
       this.processReadingForLocation(loc);
     }
   }
 
-  // Action methods mirroring REST endpoints for in-memory sync
   public acknowledgeAlert(alertId: number): AlertDto | null {
     const alert = this.alerts.find((a) => a.alertId === alertId);
     if (!alert) return null;
@@ -324,7 +364,6 @@ export class MockHubConnection implements ICrowdHubConnection {
     alert.status = 'ACKNOWLEDGED';
     alert.acknowledgedAt = new Date().toISOString();
 
-    // Auto-create Incident (CG-00N) in status 'ACTIVE'
     const loc = this.locations.find((l) => l.locationId === alert.locationId);
     const incidentCode = `CG-${String(this.incidentIdCounter).padStart(3, '0')}`;
     const newIncident: IncidentDto = {
@@ -340,11 +379,9 @@ export class MockHubConnection implements ICrowdHubConnection {
     };
 
     this.incidents.push(newIncident);
-
     this.emit('onAlertAcknowledged', alert);
     this.emit('onIncidentCreated', newIncident);
 
-    // Refresh location reading alertStatus
     if (loc) {
       this.processReadingForLocation(loc);
     }
@@ -359,7 +396,6 @@ export class MockHubConnection implements ICrowdHubConnection {
     incident.status = 'RESOLVED';
     incident.resolvedAt = new Date().toISOString();
 
-    // If there's an associated alert, mark it resolved
     if (incident.alertId) {
       const alert = this.alerts.find((a) => a.alertId === incident.alertId);
       if (alert) {
@@ -367,12 +403,11 @@ export class MockHubConnection implements ICrowdHubConnection {
       }
     }
 
-    // Reset location surge flags
     const state = this.locationState[incident.locationId];
     if (state) {
       state.surge = false;
       state.movement = false;
-      state.count = Math.min(state.count, 220); // Normalized
+      state.count = Math.min(state.count, 15);
     }
 
     const loc = this.locations.find((l) => l.locationId === incident.locationId);
@@ -385,5 +420,4 @@ export class MockHubConnection implements ICrowdHubConnection {
   }
 }
 
-// Global Singleton for mock execution
 export const mockHubInstance = new MockHubConnection();

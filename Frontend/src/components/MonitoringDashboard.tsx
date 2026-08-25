@@ -20,24 +20,26 @@ export const MonitoringDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'all' | 'camera' | 'analytics' | 'map' | 'alerts' | 'schema'>('all');
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-[#020617] text-slate-900 dark:text-slate-100 flex flex-col selection:bg-blue-500 selection:text-white transition-colors duration-200">
+    <div className="min-h-screen flex flex-col selection:bg-fuchsia-500 selection:text-white transition-colors duration-200">
       {/* Top Bar */}
       <TopBar onOpenScopeModal={() => setIsScopeModalOpen(true)} />
 
       {/* Main Command Center Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
         {/* Header Actions Bar: Location Selector & Quick Filter Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-2 border-b border-fuchsia-500/20">
           <div className="flex items-center gap-3">
             <LocationSelector />
           </div>
 
           {/* Quick Section View Filter Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5 bg-slate-200 dark:bg-slate-900/90 p-1.5 rounded-2xl border border-slate-300 dark:border-white/15 text-xs shadow-inner">
+          <div className="flex flex-wrap items-center gap-1.5 bg-fuchsia-100/90 dark:bg-magenta-950/80 p-1.5 rounded-2xl border border-fuchsia-200 dark:border-fuchsia-500/30 text-xs shadow-inner">
             <button
               onClick={() => setActiveTab('all')}
               className={`px-3 py-1.5 rounded-xl font-bold transition-all ${
-                activeTab === 'all' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30' : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                activeTab === 'all'
+                  ? 'bg-fuchsia-600 text-white shadow-md shadow-fuchsia-500/40'
+                  : 'text-fuchsia-900 dark:text-fuchsia-200/80 hover:text-fuchsia-950 dark:hover:text-white'
               }`}
             >
               All Sections
@@ -45,7 +47,9 @@ export const MonitoringDashboard: React.FC = () => {
             <button
               onClick={() => setActiveTab('camera')}
               className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'camera' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30' : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                activeTab === 'camera'
+                  ? 'bg-fuchsia-600 text-white shadow-md shadow-fuchsia-500/40'
+                  : 'text-fuchsia-900 dark:text-fuchsia-200/80 hover:text-fuchsia-950 dark:hover:text-white'
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
@@ -54,7 +58,9 @@ export const MonitoringDashboard: React.FC = () => {
             <button
               onClick={() => setActiveTab('analytics')}
               className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'analytics' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30' : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                activeTab === 'analytics'
+                  ? 'bg-fuchsia-600 text-white shadow-md shadow-fuchsia-500/40'
+                  : 'text-fuchsia-900 dark:text-fuchsia-200/80 hover:text-fuchsia-950 dark:hover:text-white'
               }`}
             >
               <TrendingUp className="w-3.5 h-3.5" />
@@ -63,7 +69,9 @@ export const MonitoringDashboard: React.FC = () => {
             <button
               onClick={() => setActiveTab('map')}
               className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'map' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30' : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                activeTab === 'map'
+                  ? 'bg-fuchsia-600 text-white shadow-md shadow-fuchsia-500/40'
+                  : 'text-fuchsia-900 dark:text-fuchsia-200/80 hover:text-fuchsia-950 dark:hover:text-white'
               }`}
             >
               <Map className="w-3.5 h-3.5" />
@@ -72,7 +80,9 @@ export const MonitoringDashboard: React.FC = () => {
             <button
               onClick={() => setActiveTab('alerts')}
               className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'alerts' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30' : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                activeTab === 'alerts'
+                  ? 'bg-fuchsia-600 text-white shadow-md shadow-fuchsia-500/40'
+                  : 'text-fuchsia-900 dark:text-fuchsia-200/80 hover:text-fuchsia-950 dark:hover:text-white'
               }`}
             >
               <Bell className="w-3.5 h-3.5" />
@@ -81,7 +91,9 @@ export const MonitoringDashboard: React.FC = () => {
             <button
               onClick={() => setActiveTab('schema')}
               className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'schema' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30' : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                activeTab === 'schema'
+                  ? 'bg-fuchsia-600 text-white shadow-md shadow-fuchsia-500/40'
+                  : 'text-fuchsia-900 dark:text-fuchsia-200/80 hover:text-fuchsia-950 dark:hover:text-white'
               }`}
             >
               <Database className="w-3.5 h-3.5" />
@@ -173,7 +185,7 @@ export const MonitoringDashboard: React.FC = () => {
       )}
 
       {/* Footer */}
-      <footer className="w-full glass-panel border-t py-4 px-6 text-center text-xs text-slate-500 dark:text-slate-400 font-medium">
+      <footer className="w-full glass-panel border-t border-fuchsia-500/20 py-4 px-6 text-center text-xs text-fuchsia-900 dark:text-fuchsia-300/70 font-medium">
         <p>CROWDGUARD AI · Real-Time Public Safety & Crowd Surge Prevention System · Problem Code: RIH-PS-015</p>
       </footer>
     </div>

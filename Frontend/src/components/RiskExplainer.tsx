@@ -7,10 +7,10 @@ export const RiskExplainer: React.FC = () => {
   const { selectedLocation, selectedReading } = useHub();
   const { selectedRiskEvent } = useRiskEvents();
 
-  const densityScore = selectedRiskEvent?.densityScore ?? (selectedReading ? Number((selectedReading.crowdDensity * 0.4).toFixed(1)) : 5.0);
-  const surgeScore = selectedRiskEvent?.surgeScore ?? (selectedReading?.surgeDetected ? 25.0 : 0);
-  const movementScore = selectedRiskEvent?.movementScore ?? (selectedReading?.movementAnomaly ? 20.0 : 0);
-  const zoneCapacityScore = selectedRiskEvent?.zoneCapacityScore ?? (selectedReading ? Number(((selectedReading.crowdCount / 1000) * 20).toFixed(1)) : 2.5);
+  const densityScore = selectedRiskEvent?.densityScore ?? (selectedReading ? Number((selectedReading.riskScore * 0.4).toFixed(1)) : 2.0);
+  const surgeScore = selectedRiskEvent?.surgeScore ?? (selectedReading?.surgeDetected ? Number((selectedReading.riskScore * 0.25).toFixed(1)) : 0);
+  const movementScore = selectedRiskEvent?.movementScore ?? (selectedReading?.movementAnomaly ? Number((selectedReading.riskScore * 0.20).toFixed(1)) : 0);
+  const zoneCapacityScore = selectedRiskEvent?.zoneCapacityScore ?? (selectedReading ? Number((selectedReading.riskScore * 0.15).toFixed(1)) : 1.0);
   const finalRiskScore = selectedRiskEvent?.finalRiskScore ?? selectedReading?.riskScore ?? 5.0;
 
   return (
@@ -108,7 +108,7 @@ export const RiskExplainer: React.FC = () => {
             <div className="h-2 w-full bg-slate-200 dark:bg-slate-950 rounded-full overflow-hidden border border-slate-300 dark:border-white/10">
               <div
                 className="h-full bg-emerald-500 rounded-full transition-all duration-500 shadow-sm"
-                style={{ width: `${Math.max(4, Math.min(100, (zoneCapacityScore / 20) * 100))}%` }}
+                style={{ width: `${Math.max(4, Math.min(100, (zoneCapacityScore / 15) * 100))}%` }}
               />
             </div>
           </div>

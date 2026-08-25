@@ -4,37 +4,37 @@
 
 @layer base {
   :root, .dark {
-    --bg-page: #020617;
-    --text-main: #f8fafc;
-    --text-muted: #94a3b8;
-    --text-subtle: #cbd5e1;
-    --glass-bg: rgba(15, 23, 42, 0.90);
-    --glass-border: rgba(59, 130, 246, 0.28);
-    --glass-subtle-bg: rgba(30, 41, 59, 0.75);
-    --glass-subtle-border: rgba(255, 255, 255, 0.12);
-    --glass-btn-bg: rgba(30, 41, 59, 0.85);
-    --glass-btn-hover: rgba(51, 65, 85, 0.95);
-    --glass-btn-border: rgba(255, 255, 255, 0.2);
-    --card-inner-bg: rgba(2, 6, 23, 0.65);
-    --card-inner-border: rgba(255, 255, 255, 0.1);
-    --shadow-panel: 0 12px 40px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --bg-page: #130219;
+    --text-main: #fdf4ff;
+    --text-muted: #d8b4fe;
+    --text-subtle: #f0abfc;
+    --glass-bg: rgba(30, 4, 38, 0.88);
+    --glass-border: rgba(217, 70, 239, 0.32);
+    --glass-subtle-bg: rgba(46, 7, 58, 0.75);
+    --glass-subtle-border: rgba(232, 121, 249, 0.18);
+    --glass-btn-bg: rgba(46, 7, 58, 0.85);
+    --glass-btn-hover: rgba(71, 11, 89, 0.95);
+    --glass-btn-border: rgba(217, 70, 239, 0.35);
+    --card-inner-bg: rgba(19, 2, 25, 0.75);
+    --card-inner-border: rgba(217, 70, 239, 0.2);
+    --shadow-panel: 0 14px 45px -8px rgba(0, 0, 0, 0.75), 0 0 25px rgba(217, 70, 239, 0.15);
   }
 
   .light {
-    --bg-page: #f1f5f9;
-    --text-main: #0f172a;
-    --text-muted: #475569;
-    --text-subtle: #334155;
-    --glass-bg: rgba(255, 255, 255, 0.95);
-    --glass-border: rgba(203, 213, 225, 0.95);
-    --glass-subtle-bg: rgba(241, 245, 249, 0.95);
-    --glass-subtle-border: rgba(203, 213, 225, 0.9);
-    --glass-btn-bg: rgba(255, 255, 255, 0.95);
-    --glass-btn-hover: rgba(241, 245, 249, 1);
-    --glass-btn-border: rgba(203, 213, 225, 1);
+    --bg-page: #faf5ff;
+    --text-main: #24052f;
+    --text-muted: #6b21a8;
+    --text-subtle: #86198f;
+    --glass-bg: rgba(255, 255, 255, 0.88);
+    --glass-border: rgba(217, 70, 239, 0.25);
+    --glass-subtle-bg: rgba(253, 244, 255, 0.85);
+    --glass-subtle-border: rgba(217, 70, 239, 0.2);
+    --glass-btn-bg: rgba(255, 255, 255, 0.92);
+    --glass-btn-hover: rgba(250, 232, 255, 0.98);
+    --glass-btn-border: rgba(217, 70, 239, 0.3);
     --card-inner-bg: #ffffff;
-    --card-inner-border: #e2e8f0;
-    --shadow-panel: 0 10px 30px -5px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.06);
+    --card-inner-border: rgba(217, 70, 239, 0.18);
+    --shadow-panel: 0 8px 25px -4px rgba(162, 28, 175, 0.08), 0 0 12px rgba(217, 70, 239, 0.04);
   }
 }
 
@@ -45,6 +45,22 @@ body {
   color: var(--text-main);
   font-feature-settings: "rlig" 1, "calt" 1;
   transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.dark body {
+  background-image: 
+    radial-gradient(ellipse 80% 60% at 50% -15%, rgba(192, 38, 211, 0.28), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 85% 60%, rgba(162, 28, 175, 0.18), transparent 60%),
+    radial-gradient(ellipse 50% 50% at 15% 85%, rgba(217, 70, 239, 0.14), transparent 60%);
+  background-attachment: fixed;
+}
+
+.light body {
+  background-image: 
+    radial-gradient(ellipse 80% 60% at 50% -15%, rgba(245, 208, 254, 0.6), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 85% 60%, rgba(250, 232, 255, 0.7), transparent 60%),
+    radial-gradient(ellipse 50% 50% at 15% 85%, rgba(240, 171, 252, 0.4), transparent 60%);
+  background-attachment: fixed;
 }
 
 /* Dynamic Glassmorphism Panels */
@@ -75,7 +91,7 @@ body {
 
 .glass-button:hover {
   background: var(--glass-btn-hover);
-  border-color: rgba(59, 130, 246, 0.6);
+  border-color: rgba(217, 70, 239, 0.6);
   transform: translateY(-1px);
 }
 
@@ -88,14 +104,17 @@ body {
   background: var(--bg-page);
 }
 ::-webkit-scrollbar-thumb {
-  background: #64748b;
+  background: #a21caf;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #c026d3;
 }
 
 /* Glowing text utilities */
+.glow-magenta {
+  text-shadow: 0 0 16px rgba(217, 70, 239, 0.85);
+}
 .glow-blue {
   text-shadow: 0 0 16px rgba(59, 130, 246, 0.8);
 }

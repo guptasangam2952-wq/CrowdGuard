@@ -6,13 +6,13 @@ import { RiskLevel } from '../types/contracts';
 export const CrowdStatusPanel: React.FC = () => {
   const { selectedLocation, selectedReading } = useHub();
 
-  const count = selectedReading?.crowdCount ?? 125;
-  const density = selectedReading?.crowdDensity ?? 12.5;
+  const count = selectedReading?.crowdCount ?? 15;
+  const capacity = selectedLocation?.zoneCapacity ?? 100;
+  const density = selectedReading?.crowdDensity ?? Number(((count / capacity) * 100).toFixed(1));
   const riskLevel: RiskLevel = selectedReading?.riskLevel ?? 'NORMAL';
   const riskScore = selectedReading?.riskScore ?? 5.0;
   const surge = selectedReading?.surgeDetected ?? false;
   const movement = selectedReading?.movementAnomaly ?? false;
-  const capacity = selectedLocation?.zoneCapacity ?? 1000;
   const capacityPercent = Math.min(100, Math.round((count / capacity) * 100));
 
   const getRiskTheme = (level: RiskLevel) => {
@@ -94,7 +94,7 @@ export const CrowdStatusPanel: React.FC = () => {
             </div>
             <div className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-mono">
               {count}
-              <span className="text-xs text-slate-500 dark:text-slate-300 font-sans ml-1">people</span>
+              <span className="text-xs text-slate-500 dark:text-slate-300 font-sans ml-1">{count === 1 ? 'person' : 'people'}</span>
             </div>
             <div className="mt-1 text-xs text-slate-500 dark:text-slate-300 flex items-center gap-1">
               <span>Cap: {capacity}</span>
@@ -114,7 +114,7 @@ export const CrowdStatusPanel: React.FC = () => {
               <span className="text-xs text-slate-500 dark:text-slate-300 font-sans ml-1">%</span>
             </div>
             <div className="mt-1 text-xs text-slate-500 dark:text-slate-300 flex items-center gap-1">
-              <span>Limit: <strong className="text-slate-700 dark:text-slate-200">60%</strong></span>
+              <span>Threshold: <strong className="text-slate-700 dark:text-slate-200">50% High</strong></span>
             </div>
           </div>
 
@@ -143,13 +143,15 @@ export const CrowdStatusPanel: React.FC = () => {
           <div className="h-3.5 w-full bg-slate-200 dark:bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-300 dark:border-white/15">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
-                capacityPercent >= 85
+                capacityPercent > 80
                   ? 'bg-gradient-to-r from-orange-500 to-red-500 shadow-sm'
-                  : capacityPercent >= 60
+                  : capacityPercent > 50
                   ? 'bg-gradient-to-r from-amber-500 to-orange-500'
+                  : capacityPercent > 20
+                  ? 'bg-gradient-to-r from-blue-400 to-amber-400'
                   : 'bg-gradient-to-r from-blue-500 to-emerald-500'
               }`}
-              style={{ width: `${Math.max(4, Math.min(100, capacityPercent))}%` }}
+              style={{ width: `${Math.max(3, Math.min(100, capacityPercent))}%` }}
             />
           </div>
         </div>
@@ -171,8 +173,8 @@ export const CrowdStatusPanel: React.FC = () => {
           >
             <Zap className={`w-5 h-5 ${surge ? 'text-red-500 dark:text-red-400' : 'text-slate-400'}`} />
             <div>
-              <div className="text-xs font-bold text-slate-900 dark:text-white">{surge ? '🚨 SURGE DETECTED' : 'SURGE: CLEAR'}</div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-300">{surge ? 'Rapid velocity influx' : 'Normal crowd flux'}</div>
+              <div className="text-xs font-bold text-slate-900 dark:text-white">{surge ? '🚨 CRITICAL SURGE' : 'SURGE: CLEAR'}</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-300">{surge ? 'Density >80 people' : 'Normal crowd flux (≤20)'}</div>
             </div>
           </div>
 
@@ -186,8 +188,8 @@ export const CrowdStatusPanel: React.FC = () => {
           >
             <TrendingUp className={`w-5 h-5 ${movement ? 'text-orange-500 dark:text-orange-400' : 'text-slate-400'}`} />
             <div>
-              <div className="text-xs font-bold text-slate-900 dark:text-white">{movement ? '⚠️ ABNORMAL MOVEMENT' : 'FLOW: STEADY'}</div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-300">{movement ? 'Turbulent counterflow' : 'Laminar crowd flow'}</div>
+              <div className="text-xs font-bold text-slate-900 dark:text-white">{movement ? '⚠️ HIGH DENSITY' : 'FLOW: STEADY'}</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-300">{movement ? 'Density >50 people' : 'Laminar crowd flow'}</div>
             </div>
           </div>
         </div>
